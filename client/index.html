@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>NutriSense AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a12;--bg2:#111120;--card:#16162a;--card2:#1e1e36;
+  --accent:#f5a623;--accent2:#e87d3e;
+  --green:#4ade80;--blue:#60a5fa;--purple:#a78bfa;--red:#f87171;
+  --text:#e8e8f0;--text2:#9090b0;--border:rgba(255,255,255,0.07);
+  --radius:16px;--font-h:'Syne',sans-serif;--font-b:'DM Sans',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);font-size:15px;line-height:1.6;min-height:100vh;padding-bottom:90px}
+button{font-family:var(--font-b);cursor:pointer}
+input,select{font-family:var(--font-b)}
+h1,h2,h3{font-family:var(--font-h)}
+
+/* ── LOADING ── */
+#loading{position:fixed;inset:0;background:rgba(10,10,18,.97);z-index:999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+#loading.show{display:flex}
+.spinner{width:52px;height:52px;border-radius:50%;border:4px solid rgba(245,166,35,.15);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loadingText{color:var(--text2);font-size:14px}
+
+/* ── AUTH ── */
+#authOverlay{position:fixed;inset:0;background:rgba(10,10,18,.98);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+#authOverlay.hidden{display:none}
+.auth-box{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:32px;width:100%;max-width:400px}
+.auth-logo{font-size:2rem;margin-bottom:12px}
+.auth-box h2{font-family:var(--font-h);font-size:1.6rem;margin-bottom:4px}
+.auth-box>p{color:var(--text2);font-size:13px;margin-bottom:24px}
+.auth-tabs{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--border);margin-bottom:24px}
+.auth-tab{flex:1;padding:10px;border:none;background:var(--bg);color:var(--text2);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+.auth-tab.active{background:var(--accent);color:#0a0a12}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.form-group input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:12px 16px;border-radius:10px;font-size:14px;outline:none;transition:border-color .2s}
+.form-group input:focus{border-color:var(--accent)}
+.auth-error{color:var(--red);font-size:12px;margin-bottom:12px;display:none;padding:8px 12px;background:rgba(248,113,113,.08);border-radius:8px}
+.btn-auth{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0a0a12;border:none;padding:14px;border-radius:10px;font-weight:800;font-size:15px;margin-top:8px;transition:opacity .2s}
+.btn-auth:hover{opacity:.9}
+.auth-switch{text-align:center;margin-top:16px;font-size:13px;color:var(--text2)}
+.auth-switch span{color:var(--accent);cursor:pointer;font-weight:700}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:100;background:rgba(10,10,18,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+.nav-brand{font-family:var(--font-h);font-size:18px;font-weight:800}
+.nav-brand span{color:var(--accent)}
+.user-pill{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:30px;padding:6px 14px 6px 8px}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#0a0a12}
+.user-name{font-size:12px;font-weight:700}
+.btn-logout{background:none;border:none;color:var(--text2);font-size:11px;cursor:pointer;padding:2px 6px}
+.btn-logout:hover{color:var(--red)}
+
+/* ── TAB BAR ── */
+.tabs{display:flex;gap:4px;margin:16px 16px 0;background:var(--card);border-radius:14px;padding:4px;border:1px solid var(--border)}
+.tab{flex:1;padding:9px 4px;border:none;border-radius:10px;font-size:11px;font-weight:700;transition:all .2s;background:transparent;color:var(--text2)}
+.tab.active{background:var(--accent);color:#0a0a12}
+
+/* ── SECTIONS ── */
+.section{padding:16px;display:none}
+.section.active{display:block}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px}
+
+/* ── MOOD GRID ── */
+.mood-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mood-btn{padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-weight:600;text-align:left;transition:all .2s}
+.mood-btn:hover,.mood-btn.active{border-color:var(--accent);background:rgba(245,166,35,.1);color:var(--accent)}
+
+/* ── SLIDERS ── */
+.slider-wrap{margin-bottom:18px}
+.slider-head{display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px}
+.slider-val{font-weight:800;color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;height:6px}
+.slider-hints{display:flex;justify-content:space-between;font-size:10px;color:var(--text2);margin-top:4px}
+
+/* ── PILL SELECTORS ── */
+.pill-group{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:8px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;font-weight:600;transition:all .2s}
+.pill.meal.active{border-color:var(--accent);background:rgba(245,166,35,.1);color:var(--accent)}
+.pill.diet.active{border-color:var(--blue);background:rgba(96,165,250,.1);color:var(--blue)}
+.pill.goal.active{border-color:var(--purple);background:rgba(167,139,250,.1);color:var(--purple)}
+
+/* ── ANALYZE BTN ── */
+.btn-analyze{width:100%;padding:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:14px;color:#0a0a12;font-family:var(--font-h);font-weight:800;font-size:17px;box-shadow:0 8px 32px rgba(245,166,35,.3);transition:all .2s;margin-top:4px}
+.btn-analyze:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(245,166,35,.4)}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:60px 20px}
+.empty-icon{font-size:52px;margin-bottom:12px}
+.empty p{color:var(--text2);font-size:14px;margin-bottom:16px}
+.btn-goto{padding:12px 28px;background:var(--accent);border:none;border-radius:10px;color:#0a0a12;font-weight:800;font-size:14px}
+
+/* ── ANALYSIS CARD ── */
+.analysis-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:14px}
+.score-row{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.score-ring{flex-shrink:0}
+.score-ring svg{width:90px;height:90px}
+.analysis-body h3{font-family:var(--font-h);font-size:15px;margin-bottom:6px}
+.analysis-body p{font-size:13px;color:var(--text2);line-height:1.6}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{background:rgba(245,166,35,.12);border:1px solid rgba(245,166,35,.25);color:var(--accent);font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px}
+
+/* ── FOOD CARD ── */
+.food-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;display:flex;gap:14px}
+.food-emoji{font-size:38px;flex-shrink:0}
+.food-body{flex:1}
+.food-name{font-family:var(--font-h);font-size:15px;font-weight:700;margin-bottom:6px}
+.food-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid}
+.chip.cal{background:rgba(96,165,250,.1);border-color:rgba(96,165,250,.25);color:var(--blue)}
+.chip.pro{background:rgba(74,222,128,.1);border-color:rgba(74,222,128,.25);color:var(--green)}
+.chip.ben{background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.25);color:var(--purple)}
+.score-bar-wrap{display:flex;align-items:center;gap:8px}
+.score-bar{flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+.score-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px}
+.score-pct{font-weight:800;color:var(--accent);font-size:13px;min-width:34px}
+
+/* ── RESTAURANT CARD ── */
+.restaurant-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.rest-rank{width:36px;height:36px;border-radius:9px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-weight:800;color:var(--accent);font-size:14px;flex-shrink:0}
+.rest-info{flex:1}
+.rest-name{font-weight:700;font-size:14px}
+.rest-addr{font-size:12px;color:var(--text2)}
+.rest-right{text-align:right;flex-shrink:0}
+.rest-rating{font-weight:800;font-size:13px}
+.rest-dist{font-size:11px;color:var(--text2);margin-top:2px}
+.badge-open{font-size:10px;font-weight:700;padding:3px 9px;border-radius:6px}
+.badge-open.open{background:rgba(74,222,128,.1);color:var(--green);border:1px solid rgba(74,222,128,.2)}
+.badge-open.closed{background:rgba(248,113,113,.1);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+.demo-banner{background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.2);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--text2)}
+.demo-banner strong{color:var(--accent)}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center}
+.stat-val{font-family:var(--font-h);font-size:24px;color:var(--accent);margin-bottom:2px}
+.stat-label{font-size:11px;color:var(--text2)}
+
+/* ── HISTORY ── */
+.history-item{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.hist-mood{font-size:26px;flex-shrink:0}
+.hist-info{flex:1}
+.hist-name{font-weight:700;font-size:13px;text-transform:capitalize}
+.hist-sub{font-size:11px;color:var(--text2)}
+.hist-score{font-family:var(--font-h);font-weight:800;color:var(--accent);font-size:18px}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,18,.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:8px 16px;display:flex;justify-content:space-around;z-index:50}
+.nav-btn{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 12px;border-radius:10px}
+.nav-btn span:first-child{font-size:20px}
+.nav-btn span:last-child{font-size:10px;font-weight:700;color:var(--text2)}
+.nav-btn.active span:last-child{color:var(--accent)}
+
+/* ── LOCATION BAR ── */
+.location-bar{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.loc-info strong{display:block;font-size:13px}
+.loc-info small{font-size:11px;color:var(--text2)}
+.btn-loc{background:var(--card2);border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:700;padding:8px 14px;border-radius:10px;white-space:nowrap;transition:all .2s}
+.btn-loc:hover{border-color:var(--blue);color:var(--blue)}
+
+/* ── HERO (detect tab top) ── */
+.hero-mini{padding:20px 16px 0}
+.hero-mini h2{font-family:var(--font-h);font-size:26px;margin-bottom:4px}
+.hero-mini h2 em{font-style:italic;color:var(--accent)}
+.hero-mini p{color:var(--text2);font-size:13px;margin-bottom:20px}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="spinner"></div>
+  <p id="loadingText">Analyzing your appetite...</p>
+</div>
+
+<!-- AUTH OVERLAY -->
+<div id="authOverlay">
+  <div class="auth-box">
+    <div class="auth-logo">🧠</div>
+    <h2>NutriSense AI</h2>
+    <p>Smart Appetite Detection & Food Recommendations</p>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+      <button class="auth-tab" onclick="switchTab('register')">Register</button>
+    </div>
+    <div id="authError" class="auth-error"></div>
+
+    <div id="loginForm">
+      <div class="form-group"><label>Email</label><input type="email" id="loginEmail" placeholder="you@example.com"/></div>
+      <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••"/></div>
+      <button class="btn-auth" onclick="login()">Login →</button>
+      <p class="auth-switch">No account? <span onclick="switchTab('register')">Register here</span></p>
+    </div>
+
+    <div id="registerForm" style="display:none">
+      <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="Your Name"/></div>
+      <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="you@example.com"/></div>
+      <div class="form-group"><label>Password</label><input type="password" id="regPassword" placeholder="Min. 6 characters"/></div>
+      <button class="btn-auth" onclick="register()">Create Account →</button>
+      <p class="auth-switch">Have an account? <span onclick="switchTab('login')">Login here</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">🧠 NutriSense <span>AI</span></div>
+  <div class="user-pill" id="userPill" style="display:none">
+    <div class="user-avatar" id="userAvatar">?</div>
+    <span class="user-name" id="userNameEl">User</span>
+    <button class="btn-logout" onclick="logout()">✕</button>
+  </div>
+</nav>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('detect')">🧠 Detect</button>
+  <button class="tab" onclick="showTab('food')">🍽 Food</button>
+  <button class="tab" onclick="showTab('nearby')">📍 Nearby</button>
+  <button class="tab" onclick="showTab('stats')">📊 Stats</button>
+</div>
+
+<!-- ──────────── DETECT ──────────── -->
+<div id="tab-detect" class="section active">
+  <div class="hero-mini">
+    <h2>How are you <em>feeling?</em></h2>
+    <p>Fill in your appetite details and let AI analyze your needs</p>
+  </div>
+
+  <!-- Mood -->
+  <div class="card">
+    <div class="card-title">😶 Your Mood</div>
+    <div class="mood-grid" id="moodGrid">
+      <button class="mood-btn" data-mood="happy"   onclick="selectMood(this)">😊 Happy</button>
+      <button class="mood-btn" data-mood="tired"   onclick="selectMood(this)">😴 Tired</button>
+      <button class="mood-btn" data-mood="stressed" onclick="selectMood(this)">😤 Stressed</button>
+      <button class="mood-btn" data-mood="sad"     onclick="selectMood(this)">😢 Sad</button>
+      <button class="mood-btn" data-mood="excited" onclick="selectMood(this)">🤩 Excited</button>
+      <button class="mood-btn" data-mood="anxious" onclick="selectMood(this)">😰 Anxious</button>
+      <button class="mood-btn" data-mood="calm"    onclick="selectMood(this)">😌 Calm</button>
+      <button class="mood-btn" data-mood="angry"   onclick="selectMood(this)">😠 Angry</button>
+    </div>
+  </div>
+
+  <!-- Sliders -->
+  <div class="card">
+    <div class="card-title">🍽 Appetite Levels</div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>🍔 Hunger</span><span class="slider-val" id="hungerVal">50%</span></div>
+      <input type="range" min="0" max="100" value="50" oninput="setSlider('hunger',this.value)"/>
+      <div class="slider-hints"><span>Not hungry</span><span>Starving</span></div>
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-head"><span>⚡ Energy</span><span class="slider-val" id="energyVal">50%</span></div>
+      <input type="range" min="0" max="100" value="50" oninput="setSlider('energy',this.value)"/>
+      <div class="slider-hints"><span>Exhausted</span><span>Very Active</span></div>
+    </div>
+    <div class="slider-wrap" style="margin-bottom:0">
+      <div class="slider-head"><span>💧 Hydration</span><span class="slider-val" id="hydrationVal">50%</span></div>
+      <input type="range" min="0" max="100" value="50" oninput="setSlider('hydration',this.value)"/>
+      <div class="slider-hints"><span>Very Thirsty</span><span>Well Hydrated</span></div>
+    </div>
+  </div>
+
+  <!-- Meal Time -->
+  <div class="card">
+    <div class="card-title">⏱ Meal Time</div>
+    <div class="pill-group" id="mealGroup">
+      <button class="pill meal" data-val="breakfast" onclick="selectPill(this,'meal')">🌅 Breakfast</button>
+      <button class="pill meal active" data-val="lunch" onclick="selectPill(this,'meal')">☀️ Lunch</button>
+      <button class="pill meal" data-val="dinner" onclick="selectPill(this,'meal')">🌙 Dinner</button>
+      <button class="pill meal" data-val="snack" onclick="selectPill(this,'meal')">🍎 Snack</button>
+      <button class="pill meal" data-val="post_workout" onclick="selectPill(this,'meal')">🏋️ Post Workout</button>
+    </div>
+  </div>
+
+  <!-- Diet -->
+  <div class="card">
+    <div class="card-title">🥗 Diet Type</div>
+    <div class="pill-group" id="dietGroup">
+      <button class="pill diet active" data-val="no_restriction" onclick="selectPill(this,'diet')">🍔 No Restriction</button>
+      <button class="pill diet" data-val="vegetarian" onclick="selectPill(this,'diet')">🥦 Vegetarian</button>
+      <button class="pill diet" data-val="vegan" onclick="selectPill(this,'diet')">🌱 Vegan</button>
+      <button class="pill diet" data-val="keto" onclick="selectPill(this,'diet')">🥩 Keto</button>
+      <button class="pill diet" data-val="mediterranean" onclick="selectPill(this,'diet')">🫒 Mediterranean</button>
+      <button class="pill diet" data-val="gluten_free" onclick="selectPill(this,'diet')">🌾 Gluten Free</button>
+    </div>
+  </div>
+
+  <!-- Goals -->
+  <div class="card">
+    <div class="card-title">🎯 Health Goals (pick any)</div>
+    <div class="pill-group" id="goalGroup">
+      <button class="pill goal" data-val="weight_loss" onclick="toggleGoal(this)">🏃 Weight Loss</button>
+      <button class="pill goal" data-val="muscle_gain" onclick="toggleGoal(this)">💪 Muscle Gain</button>
+      <button class="pill goal" data-val="heart_health" onclick="toggleGoal(this)">❤️ Heart Health</button>
+      <button class="pill goal" data-val="gut_health" onclick="toggleGoal(this)">🌿 Gut Health</button>
+      <button class="pill goal" data-val="energy_boost" onclick="toggleGoal(this)">⚡ Energy Boost</button>
+      <button class="pill goal" data-val="stress_relief" onclick="toggleGoal(this)">🧘 Stress Relief</button>
+      <button class="pill goal" data-val="immunity" onclick="toggleGoal(this)">🛡️ Immunity</button>
+      <button class="pill goal" data-val="skin_health" onclick="toggleGoal(this)">✨ Skin Health</button>
+    </div>
+  </div>
+
+  <!-- Location -->
+  <div class="location-bar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="font-size:1.6rem">📍</span>
+      <div class="loc-info">
+        <strong id="locText">Location not set</strong>
+        <small id="weatherText">Tap to detect location & weather</small>
+      </div>
+    </div>
+    <button class="btn-loc" onclick="getLocation()">Detect</button>
+  </div>
+
+  <button class="btn-analyze" onclick="analyze()">🧠 Analyze My Appetite</button>
+</div>
+
+<!-- ──────────── FOOD ──────────── -->
+<div id="tab-food" class="section">
+  <div id="foodEmpty" class="empty">
+    <div class="empty-icon">🍽</div>
+    <p>No analysis yet.<br/>Detect your appetite first.</p>
+    <button class="btn-goto" onclick="showTab('detect')">Go Detect →</button>
+  </div>
+  <div id="foodContent" style="display:none">
+    <div id="analysisCard"></div>
+    <div class="card-title" style="padding:0 2px 10px">🍽 RECOMMENDED FOR YOU</div>
+    <div id="foodList"></div>
+  </div>
+</div>
+
+<!-- ──────────── NEARBY ──────────── -->
+<div id="tab-nearby" class="section">
+  <div class="demo-banner">ℹ️ <strong>Demo data shown</strong> — Add Google Places key to server for real nearby restaurants.</div>
+  <div id="restaurantList"></div>
+</div>
+
+<!-- ──────────── STATS ──────────── -->
+<div id="tab-stats" class="section">
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-val" id="s-total">0</div><div class="stat-label">Sessions</div></div>
+    <div class="stat-card"><div class="stat-val" id="s-score">—</div><div class="stat-label">Avg Score</div></div>
+    <div class="stat-card"><div class="stat-val" id="s-mood">—</div><div class="stat-label">Top Mood</div></div>
+    <div class="stat-card"><div class="stat-val" id="s-hunger">—</div><div class="stat-label">Avg Hunger</div></div>
+  </div>
+  <div class="card-title" style="padding:0 2px 10px">🕓 SESSION HISTORY</div>
+  <div id="historyList">
+    <div class="empty"><div class="empty-icon">📋</div><p>No sessions yet</p><button class="btn-goto" onclick="showTab('detect')">Start First →</button></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showTab('detect')"><span>🧠</span><span>Detect</span></button>
+  <button class="nav-btn" onclick="showTab('food')"><span>🍽</span><span>Food</span></button>
+  <button class="nav-btn" onclick="showTab('nearby')"><span>📍</span><span>Nearby</span></button>
+  <button class="nav-btn" onclick="showTab('stats')"><span>📊</span><span>Stats</span></button>
+</nav>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────
+const API = 'http://localhost:5000/api'; // Change to your server URL if deployed
+let token = localStorage.getItem('ns_token');
+let currentUser = null;
+
+// State
+const S = { mood:null, hunger:50, energy:50, hydration:50, mealTime:'lunch', diet:'no_restriction', goals:[], location:null, weather:null };
+let sessions = JSON.parse(localStorage.getItem('ns_sessions')||'[]');
+
+// ─── FOOD DATA (offline fallback) ────────────────────
+const FOODS = {
+  happy:[
+    {name:'Grilled Chicken Bowl',emoji:'🍗',cal:'~520 kcal',pro:'38g',ben:'Sustains energy',score:92},
+    {name:'Avocado Toast + Eggs',emoji:'🥑',cal:'~400 kcal',pro:'22g',ben:'Boosts serotonin',score:88},
+    {name:'Salmon Teriyaki',emoji:'🍱',cal:'~580 kcal',pro:'42g',ben:'Omega-3 mood lift',score:91},
+    {name:'Mediterranean Salad',emoji:'🥗',cal:'~320 kcal',pro:'14g',ben:'Heart healthy',score:85},
+    {name:'Acai Smoothie Bowl',emoji:'🫐',cal:'~380 kcal',pro:'12g',ben:'Antioxidant rich',score:83},
+    {name:'Pasta Primavera',emoji:'🍝',cal:'~490 kcal',pro:'18g',ben:'Comfort + energy',score:80},
+  ],
+  tired:[
+    {name:'Beef & Spinach Stir Fry',emoji:'🥩',cal:'~550 kcal',pro:'40g',ben:'Fights fatigue',score:94},
+    {name:'Lentil Soup',emoji:'🍲',cal:'~380 kcal',pro:'20g',ben:'Slow energy release',score:89},
+    {name:'Banana Oat Pancakes',emoji:'🥞',cal:'~450 kcal',pro:'16g',ben:'Natural boost',score:87},
+    {name:'Egg Fried Rice',emoji:'🍳',cal:'~480 kcal',pro:'22g',ben:'Quick carb energy',score:85},
+    {name:'Sweet Potato Curry',emoji:'🍛',cal:'~520 kcal',pro:'18g',ben:'Complex carbs',score:88},
+    {name:'Greek Yogurt Parfait',emoji:'🥛',cal:'~340 kcal',pro:'24g',ben:'Protein burst',score:82},
+  ],
+  stressed:[
+    {name:'Salmon with Greens',emoji:'🐟',cal:'~500 kcal',pro:'38g',ben:'Reduces cortisol',score:93},
+    {name:'Dark Chocolate Oat Bowl',emoji:'🍫',cal:'~420 kcal',pro:'14g',ben:'Lowers cortisol',score:90},
+    {name:'Walnut Spinach Salad',emoji:'🥗',cal:'~360 kcal',pro:'16g',ben:'Magnesium rich',score:86},
+    {name:'Chamomile Oatmeal',emoji:'🫖',cal:'~350 kcal',pro:'10g',ben:'Calming effect',score:88},
+    {name:'Warm Lentil Soup',emoji:'🍲',cal:'~380 kcal',pro:'20g',ben:'Tryptophan source',score:85},
+    {name:'Banana PB Toast',emoji:'🍌',cal:'~410 kcal',pro:'14g',ben:'Mood stabilizer',score:84},
+  ],
+  sad:[
+    {name:'Turkey Sandwich',emoji:'🥪',cal:'~460 kcal',pro:'32g',ben:'Tryptophan rich',score:87},
+    {name:'Serotonin Smoothie Bowl',emoji:'🍓',cal:'~360 kcal',pro:'12g',ben:'Serotonin boost',score:91},
+    {name:'Warm Mac & Cheese',emoji:'🧀',cal:'~550 kcal',pro:'22g',ben:'Comfort food',score:88},
+    {name:'Berry & Walnut Salad',emoji:'🫐',cal:'~320 kcal',pro:'10g',ben:'Antioxidants',score:84},
+    {name:'Hot Chocolate Oatmeal',emoji:'☕',cal:'~380 kcal',pro:'12g',ben:'Mood lifter',score:83},
+    {name:'Egg Drop Soup',emoji:'🍜',cal:'~280 kcal',pro:'16g',ben:'Comforting & warm',score:82},
+  ],
+  excited:[
+    {name:'Rainbow Poke Bowl',emoji:'🌈',cal:'~480 kcal',pro:'30g',ben:'Light & refreshing',score:93},
+    {name:'Sushi Rolls',emoji:'🍣',cal:'~420 kcal',pro:'26g',ben:'Light & satisfying',score:90},
+    {name:'Green Detox Smoothie',emoji:'🥤',cal:'~280 kcal',pro:'10g',ben:'Energizing',score:88},
+    {name:'Mango Chicken Salad',emoji:'🥭',cal:'~390 kcal',pro:'28g',ben:'Tropical boost',score:87},
+    {name:'Veggie Spring Rolls',emoji:'🌿',cal:'~320 kcal',pro:'12g',ben:'Crisp & fresh',score:85},
+    {name:'Chia Seed Pudding',emoji:'🍮',cal:'~340 kcal',pro:'14g',ben:'Sustained energy',score:83},
+  ],
+  anxious:[
+    {name:'Chamomile Oat Porridge',emoji:'🫖',cal:'~340 kcal',pro:'10g',ben:'Calming & digestible',score:92},
+    {name:'Banana & Almond Butter',emoji:'🍌',cal:'~380 kcal',pro:'12g',ben:'Magnesium calms nerves',score:89},
+    {name:'Warm Vegetable Soup',emoji:'🥣',cal:'~300 kcal',pro:'14g',ben:'Easy on digestion',score:88},
+    {name:'Blueberry Greek Yogurt',emoji:'🫐',cal:'~320 kcal',pro:'20g',ben:'Probiotic calming',score:87},
+    {name:'Avocado Rice Bowl',emoji:'🥑',cal:'~460 kcal',pro:'16g',ben:'Healthy fats soothe',score:85},
+    {name:'Herbal Tea & Toast',emoji:'🍵',cal:'~240 kcal',pro:'8g',ben:'Grounding & simple',score:82},
+  ],
+  calm:[
+    {name:'Buddha Bowl',emoji:'🥙',cal:'~500 kcal',pro:'22g',ben:'Balanced & mindful',score:91},
+    {name:'Quinoa Veggie Bowl',emoji:'🌾',cal:'~440 kcal',pro:'18g',ben:'Complete nutrition',score:89},
+    {name:'Green Tea Soba Noodles',emoji:'🍜',cal:'~420 kcal',pro:'16g',ben:'L-theanine focus',score:88},
+    {name:'Miso Soup + Rice',emoji:'🍚',cal:'~380 kcal',pro:'14g',ben:'Probiotic balance',score:85},
+    {name:'Poached Egg on Greens',emoji:'🥬',cal:'~360 kcal',pro:'20g',ben:'Clean & light',score:86},
+    {name:'Fruit & Nut Bowl',emoji:'🍇',cal:'~300 kcal',pro:'10g',ben:'Natural harmony',score:83},
+  ],
+  angry:[
+    {name:'Cooling Cucumber Raita',emoji:'🥒',cal:'~220 kcal',pro:'8g',ben:'Anti-inflammatory',score:90},
+    {name:'Turmeric Rice Bowl',emoji:'🌿',cal:'~460 kcal',pro:'16g',ben:'Anti-inflammatory',score:87},
+    {name:'Grilled Fish & Veggies',emoji:'🐠',cal:'~480 kcal',pro:'36g',ben:'Omega-3 calms',score:85},
+    {name:'Watermelon Feta Salad',emoji:'🍉',cal:'~260 kcal',pro:'8g',ben:'Cooling & hydrating',score:86},
+    {name:'Mint Lemonade + Salad',emoji:'🍋',cal:'~280 kcal',pro:'10g',ben:'Cooling effect',score:88},
+    {name:'Chamomile Rice Pudding',emoji:'☕',cal:'~380 kcal',pro:'10g',ben:'Calming dessert',score:82},
+  ],
+};
+const ANALYSIS = {
+  happy:{score:88,summary:"You're in a great mood! Your body is energized and ready for a balanced meal.",tags:['High Energy','Mood Balanced','Good Appetite']},
+  tired:{score:72,summary:"Low energy detected. Your body needs iron-rich, complex carb foods to fight fatigue.",tags:['Low Energy','Iron Needed','Carb Craving']},
+  stressed:{score:65,summary:"Elevated stress detected. Focus on magnesium-rich and omega-3 foods to lower cortisol.",tags:['High Cortisol','Needs Calming','Comfort Craving']},
+  sad:{score:60,summary:"Your mood calls for tryptophan and serotonin-boosting foods. Comfort meets nutrition.",tags:['Low Serotonin','Comfort Needed','Mood Boost']},
+  excited:{score:92,summary:"High energy state! Light, refreshing, nutrient-dense meals will keep you at peak.",tags:['Peak Energy','Light Appetite','Refreshing Needed']},
+  anxious:{score:58,summary:"Anxiety affects digestion. Opt for easily digestible, calming, magnesium-rich foods.",tags:['Anxious State','Gentle Digestion','Calming Foods']},
+  calm:{score:85,summary:"Balanced, mindful state — perfect for a thoughtful nutritious meal.",tags:['Balanced State','Mindful Eating','Optimal Absorption']},
+  angry:{score:70,summary:"Elevated tension detected. Anti-inflammatory, cooling foods will help regulate mood.",tags:['High Tension','Anti-Inflammatory','Cooling Foods']},
+};
+const DEMO_RESTAURANTS = [
+  {name:'The Green Kitchen',addr:'12 Oak Street, Downtown',rating:4.7,reviews:892,open:true,price:'💰💰',dist:'0.4 km'},
+  {name:'Nourish Cafe & Bowl',addr:'34 Maple Ave, Midtown',rating:4.5,reviews:640,open:true,price:'💰💰',dist:'0.8 km'},
+  {name:'Zen Bowls',addr:'7 Lotus Lane, West End',rating:4.6,reviews:1200,open:true,price:'💰💰💰',dist:'1.1 km'},
+  {name:'Urban Eats',addr:'56 Central Blvd',rating:4.3,reviews:430,open:false,price:'💰',dist:'1.3 km'},
+  {name:'Fresh & Co',addr:'89 Pine Road',rating:4.8,reviews:2100,open:true,price:'💰💰',dist:'1.7 km'},
+];
+const MOOD_EMOJI = {happy:'😊',tired:'😴',stressed:'😤',sad:'😢',excited:'🤩',anxious:'😰',calm:'😌',angry:'😠'};
+
+// ─── API HELPER ───────────────────────────────────────
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers:{'Content-Type':'application/json'} };
+  if (token) opts.headers['Authorization'] = `Bearer ${token}`;
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const r = await fetch(API+path, opts);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message||'Error');
+    return d;
+  } catch(e) { throw e; }
+}
+
+// ─── AUTH ─────────────────────────────────────────────
+function switchTab(t) {
+  document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('active',(t==='login'&&i===0)||(t==='register'&&i===1)));
+  document.getElementById('loginForm').style.display=t==='login'?'block':'none';
+  document.getElementById('registerForm').style.display=t==='register'?'block':'none';
+  document.getElementById('authError').style.display='none';
+}
+function showAuthErr(m){const e=document.getElementById('authError');e.textContent=m;e.style.display='block';}
+async function login() {
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginPassword').value;
+  if(!email||!password) return showAuthErr('Fill in all fields.');
+  loading(true,'Logging in...');
+  try { onAuth(await api('/auth/login','POST',{email,password})); }
+  catch(e){ showAuthErr(e.message); }
+  finally{ loading(false); }
+}
+async function register() {
+  const name=document.getElementById('regName').value.trim();
+  const email=document.getElementById('regEmail').value.trim();
+  const password=document.getElementById('regPassword').value;
+  if(!name||!email||!password) return showAuthErr('Fill in all fields.');
+  loading(true,'Creating account...');
+  try { onAuth(await api('/auth/register','POST',{name,email,password})); }
+  catch(e){ showAuthErr(e.message); }
+  finally{ loading(false); }
+}
+function onAuth(data) {
+  token=data.token; currentUser=data.user;
+  localStorage.setItem('ns_token',token);
+  document.getElementById('authOverlay').classList.add('hidden');
+  document.getElementById('userPill').style.display='flex';
+  document.getElementById('userAvatar').textContent=data.user.name.charAt(0).toUpperCase();
+  document.getElementById('userNameEl').textContent=data.user.name;
+  loadStats();
+}
+function logout() {
+  token=null; currentUser=null;
+  localStorage.removeItem('ns_token');
+  document.getElementById('authOverlay').classList.remove('hidden');
+  document.getElementById('userPill').style.display='none';
+}
+async function checkAuth() {
+  if(!token) return;
+  try { const d=await api('/auth/me'); onAuth({token,user:d.user}); }
+  catch{ token=null; localStorage.removeItem('ns_token'); }
+}
+
+// ─── TABS ─────────────────────────────────────────────
+function showTab(t) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  const tabs=['detect','food','nearby','stats'];
+  const i=tabs.indexOf(t);
+  document.querySelectorAll('.tab')[i]?.classList.add('active');
+  document.querySelectorAll('.nav-btn')[i]?.classList.add('active');
+}
+
+// ─── DETECT CONTROLS ──────────────────────────────────
+function selectMood(btn) {
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  S.mood=btn.dataset.mood;
+}
+function setSlider(k,v) { S[k]=parseInt(v); document.getElementById(k+'Val').textContent=v+'%'; }
+function selectPill(btn,group) {
+  document.querySelectorAll(`.pill.${group}`).forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(group==='meal') S.mealTime=btn.dataset.val;
+  if(group==='diet') S.diet=btn.dataset.val;
+}
+function toggleGoal(btn) {
+  btn.classList.toggle('active');
+  const v=btn.dataset.val;
+  S.goals=S.goals.includes(v)?S.goals.filter(g=>g!==v):[...S.goals,v];
+}
+
+// ─── LOCATION ─────────────────────────────────────────
+function getLocation() {
+  if(!navigator.geolocation) return;
+  document.getElementById('locText').textContent='Detecting...';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    S.location={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    document.getElementById('locText').textContent=`${S.location.lat.toFixed(3)}, ${S.location.lng.toFixed(3)}`;
+    // Try reverse geocode (free)
+    try {
+      const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${S.location.lat}&lon=${S.location.lng}&format=json`);
+      const d=await r.json();
+      const city=d.address?.city||d.address?.town||d.address?.village||'';
+      if(city) document.getElementById('locText').textContent='📍 '+city;
+    } catch{}
+    // Try weather from server
+    if(token) try {
+      const d=await api(`/restaurants/weather?lat=${S.location.lat}&lng=${S.location.lng}`);
+      S.weather=d.weather;
+      document.getElementById('weatherText').textContent=`🌡 ${d.weather.temp}°C · ${d.weather.description} · ${d.weather.humidity}% humidity`;
+    } catch{ document.getElementById('weatherText').textContent='Weather: Add OPENWEATHER_KEY to server .env'; }
+  }, ()=>{ document.getElementById('locText').textContent='Location denied'; });
+}
+
+// ─── ANALYZE ──────────────────────────────────────────
+async function analyze() {
+  if(!S.mood) { alert('Please select your mood first!'); return; }
+  loading(true,'Analyzing your appetite...');
+
+  let analysis, foods;
+
+  // Try server first
+  if(token) {
+    await new Promise(r=>setTimeout(r,400));
+    loading(true,'Getting AI recommendations...');
+    try {
+      const d=await api('/appetite/analyze','POST',{
+        mood:S.mood, hunger:S.hunger, energy:S.energy, hydration:S.hydration,
+        mealTime:S.mealTime, diet:S.diet, goals:S.goals,
+        weather:S.weather, location:S.location,
+      });
+      analysis=d.analysis;
+      foods=d.recommendations;
+    } catch(e) {
+      console.warn('Server analyze failed, using offline:', e.message);
+      analysis=null; foods=null;
+    }
+  }
+
+  // Fallback to offline
+  if(!analysis) {
+    const base=ANALYSIS[S.mood];
+    const score=Math.min(Math.round(base.score*.6+S.hunger*.2+(100-S.energy)*.1+(100-S.hydration)*.1),98);
+    analysis={...base,score};
+    foods=FOODS[S.mood];
+  }
+
+  loading(true,'Almost done...');
+  await new Promise(r=>setTimeout(r,500));
+  loading(false);
+
+  renderAnalysis(analysis);
+  renderFoods(foods);
+  renderRestaurants();
+
+  // Save session locally
+  const sess={id:Date.now(),mood:S.mood,mealTime:S.mealTime,hunger:S.hunger,score:analysis.score,date:new Date().toLocaleDateString(),time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+  sessions=[sess,...sessions].slice(0,20);
+  localStorage.setItem('ns_sessions',JSON.stringify(sessions));
+  updateStats();
+
+  showTab('food');
+}
+
+// ─── RENDER ANALYSIS ──────────────────────────────────
+function renderAnalysis(a) {
+  const C=2*Math.PI*40;
+  const off=C-(a.score/100)*C;
+  document.getElementById('analysisCard').innerHTML=`
+    <div class="analysis-card">
+      <div class="score-row">
+        <div class="score-ring">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="#1a1a2e" stroke-width="8"/>
+            <circle cx="50" cy="50" r="40" fill="none" stroke="#f5a623" stroke-width="8"
+              stroke-dasharray="${C}" stroke-dashoffset="${off}" stroke-linecap="round"
+              transform="rotate(-90 50 50)" style="transition:stroke-dashoffset 1s ease"/>
+            <text x="50" y="56" text-anchor="middle" fill="#f5a623" font-size="18" font-weight="800" font-family="Syne,sans-serif">${a.score}%</text>
+          </svg>
+        </div>
+        <div class="analysis-body">
+          <h3>🧠 AI Appetite Analysis</h3>
+          <p>${a.summary}</p>
+        </div>
+      </div>
+      <div class="tags">${(a.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    </div>`;
+  document.getElementById('foodEmpty').style.display='none';
+  document.getElementById('foodContent').style.display='block';
+}
+
+// ─── RENDER FOODS ─────────────────────────────────────
+function renderFoods(foods) {
+  const arr=Array.isArray(foods)?foods:Object.values(foods);
+  document.getElementById('foodList').innerHTML=arr.map(f=>`
+    <div class="food-card">
+      <div class="food-emoji">${f.emoji||'🍽'}</div>
+      <div class="food-body">
+        <div class="food-name">${f.name}</div>
+        <div class="food-chips">
+          <span class="chip cal">🔥 ${f.calories||f.cal}</span>
+          <span class="chip pro">💪 ${f.protein||f.pro}</span>
+          <span class="chip ben">✨ ${f.mood_benefit||f.ben}</span>
+        </div>
+        <div class="score-bar-wrap">
+          <div class="score-bar"><div class="score-fill" style="width:${f.match_score||f.score}%"></div></div>
+          <span class="score-pct">${f.match_score||f.score}%</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── RENDER RESTAURANTS ───────────────────────────────
+function renderRestaurants() {
+  document.getElementById('restaurantList').innerHTML=DEMO_RESTAURANTS.map((r,i)=>`
+    <div class="restaurant-card">
+      <div class="rest-rank">#${i+1}</div>
+      <div class="rest-info">
+        <div class="rest-name">${r.name}</div>
+        <div class="rest-addr">${r.addr}</div>
+      </div>
+      <div class="rest-right">
+        <div class="rest-rating">⭐ ${r.rating}</div>
+        <div class="rest-dist">${r.dist} · ${r.price}</div>
+        <span class="badge-open ${r.open?'open':'closed'}">${r.open?'Open':'Closed'}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ─── STATS ────────────────────────────────────────────
+async function loadStats() {
+  updateStats();
+  if(!token) return;
+  try {
+    const d=await api('/appetite/stats');
+    const s=d.stats;
+    document.getElementById('s-total').textContent=s.totalSessions||0;
+    if(s.averages?.avgScore) document.getElementById('s-score').textContent=Math.round(s.averages.avgScore)+'%';
+    if(s.moodBreakdown?.[0]) document.getElementById('s-mood').textContent=(MOOD_EMOJI[s.moodBreakdown[0]._id]||'')+'';
+    if(s.averages?.avgHunger) document.getElementById('s-hunger').textContent=Math.round(s.averages.avgHunger)+'%';
+    // History from server
+    const h=await api('/appetite/history?limit=10');
+    if(h.logs?.length) renderHistory(h.logs.map(l=>({
+      id:l._id, mood:l.input?.mood, mealTime:l.input?.mealTime,
+      hunger:l.input?.hunger, score:l.analysis?.score,
+      date:new Date(l.createdAt).toLocaleDateString(),
+      time:new Date(l.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),
+    })));
+  } catch{}
+}
+function updateStats() {
+  if(!sessions.length) return;
+  document.getElementById('s-total').textContent=sessions.length;
+  const avg=Math.round(sessions.reduce((a,s)=>a+s.score,0)/sessions.length);
+  document.getElementById('s-score').textContent=avg+'%';
+  document.getElementById('s-mood').textContent=MOOD_EMOJI[sessions[0].mood]||'—';
+  const avgH=Math.round(sessions.reduce((a,s)=>a+s.hunger,0)/sessions.length);
+  document.getElementById('s-hunger').textContent=avgH+'%';
+  renderHistory(sessions);
+}
+function renderHistory(list) {
+  if(!list.length) return;
+  document.getElementById('historyList').innerHTML=list.map(s=>`
+    <div class="history-item">
+      <div class="hist-mood">${MOOD_EMOJI[s.mood]||'🍽'}</div>
+      <div class="hist-info">
+        <div class="hist-name">${s.mood} · ${s.mealTime}</div>
+        <div class="hist-sub">Hunger ${s.hunger}% · ${s.date} ${s.time}</div>
+      </div>
+      <div class="hist-score">${s.score}%</div>
+    </div>`).join('');
+}
+
+// ─── LOADING ──────────────────────────────────────────
+function loading(show,text='') {
+  document.getElementById('loading').classList.toggle('show',show);
+  if(text) document.getElementById('loadingText').textContent=text;
+}
+
+// ─── INIT ─────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  const hr=new Date().getHours();
+  const mt=hr<11?'breakfast':hr<15?'lunch':hr<18?'snack':'dinner';
+  S.mealTime=mt;
+  document.querySelectorAll('.pill.meal').forEach(b=>{
+    b.classList.toggle('active',b.dataset.val===mt);
+  });
+  renderRestaurants();
+  updateStats();
+  checkAuth();
+});
+</script>
+</body>
+</html>
